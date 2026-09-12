@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENDURANCE — The Shackleton Expedition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#0d1824;color:#e4ecf2;font-family:Inter,sans-serif;overflow:hidden;}
+  #game{position:fixed;inset:0;}
+  #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1s;}
+  #hud.on{opacity:1;}
+  .c{position:absolute;font-size:10px;letter-spacing:.3em;color:#5a7488;text-shadow:0 0 6px rgba(20,35,50,.45);}
+  #tl{top:20px;left:22px;}#tr{top:20px;right:22px;text-align:right;}
+  #bl{bottom:20px;left:22px;line-height:2;}
+  #meters{position:absolute;top:20px;left:50%;transform:translateX(-50%);display:flex;gap:26px;}
+  .meter{text-align:center;}
+  .meter .l{font-size:9px;letter-spacing:.32em;color:#e8f0f6;margin-bottom:5px;text-shadow:0 0 6px rgba(20,35,50,.6);}
+  .meter .bar{width:88px;height:4px;background:rgba(30,50,66,.4);}
+  .meter .fill{height:100%;background:#f0f6fa;transition:width .5s;}
+  .meter .v{margin-top:4px;font-family:Fraunces,serif;font-size:15px;color:#f4f8fb;text-shadow:0 0 6px rgba(20,35,50,.6);}
+  #day{position:absolute;bottom:20px;right:22px;text-align:right;}
+  #day .n{font-family:Fraunces,serif;font-weight:600;font-size:34px;color:#f4f8fb;text-shadow:0 0 8px rgba(20,35,50,.55);}
+  #day .l{font-size:9px;letter-spacing:.4em;color:#e8f0f6;text-shadow:0 0 6px rgba(20,35,50,.6);}
+  #log{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);max-width:600px;width:calc(100vw - 48px);text-align:center;font-family:Fraunces,serif;font-style:italic;font-size:17px;color:#eef4f9;text-shadow:0 0 8px rgba(20,35,50,.7);opacity:0;transition:opacity .5s;}
+  #log.on{opacity:1;}
+  #title{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0d1824;transition:opacity 1.2s;text-align:center;padding:0 24px;}
+  #title.hidden{opacity:0;pointer-events:none;}
+  #title h1{font-family:Fraunces,serif;font-weight:300;font-size:clamp(38px,6.4vw,80px);letter-spacing:.14em;}
+  #title p{margin-top:16px;color:#8aa4b8;font-size:11px;letter-spacing:.28em;line-height:2.3;}
+  #title button{margin-top:34px;background:none;border:1px solid rgba(228,236,242,.35);color:#e4ecf2;font-family:Inter;font-size:10px;letter-spacing:.34em;padding:14px 36px;cursor:pointer;}
+  #title button:hover{border-color:#bcd4e8;}
+  #end{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;justify-content:center;align-items:center;background:rgba(10,20,32,.8);text-align:center;padding:0 24px;}
+  #end.on{display:flex;}
+  #end h2{font-family:Fraunces,serif;font-weight:300;font-size:clamp(30px,5vw,52px);letter-spacing:.12em;color:#e4ecf2;}
+  #end p{margin-top:14px;font-size:11px;letter-spacing:.26em;color:#8aa4b8;line-height:2.2;}
+  #end button{margin-top:28px;background:none;border:1px solid #8aa4b8;color:#e4ecf2;font-family:Inter;font-size:10px;letter-spacing:.3em;padding:12px 30px;cursor:pointer;}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="c" id="tl">IMPERIAL TRANS-ANTARCTIC<br>EXPEDITION, 1915</div>
+  <div class="c" id="tr">THE WEDDELL SEA</div>
+  <div class="c" id="bl">WASD MARCH THE SLED PARTY<br>KEEP THE PARTY ALIVE. REACH THE WHALING STATION.<br>R REST AT CAMP (WARMTH UP, FOOD DOWN, A DAY PASSES)</div>
+  <div id="meters">
+    <div class="meter"><div class="l">WARMTH</div><div class="bar"><div class="fill" id="mw"></div></div><div class="v" id="vw">100</div></div>
+    <div class="meter"><div class="l">FOOD</div><div class="bar"><div class="fill" id="mf"></div></div><div class="v" id="vf">100</div></div>
+    <div class="meter"><div class="l">MORALE</div><div class="bar"><div class="fill" id="mm"></div></div><div class="v" id="vm">100</div></div>
+    <div class="meter"><div class="l">PARTY</div><div class="bar"><div class="fill" id="mp"></div></div><div class="v" id="vp">6</div></div>
+  </div>
+  <div id="day"><div class="n">1</div><div class="l">DAY ON THE ICE</div></div>
+  <div id="log"></div>
+</div>
+<div id="end"><h2 id="endh"></h2><p id="endp"></p><button onclick="location.reload()">SAIL AGAIN</button></div>
+<div id="title">
+  <h1>ENDURANCE</h1>
+  <p>OCTOBER 1915. THE ICE HAS TAKEN THE SHIP.<br>
+     SHACKLETON AND FIVE MEN MARCH THE SLED ACROSS THE PACK<br>
+     TOWARD THE WHALING STATION AT STROMNESS.<br>
+     WARMTH FALLS WITH THE WIND. FOOD FALLS WITH THE DAYS.<br>
+     MORALE FALLS WHENEVER ANYTHING ELSE DOES.<br>
+     EVERY MAN HOME. THAT IS THE WHOLE EXPEDITION NOW.</p>
+  <button id="start">ABANDON SHIP</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const QA=new URLSearchParams(location.search).has('qa');
+const canvas=document.getElementById('game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x6e8ba2);
+scene.fog=new THREE.FogExp2(0x7e9ab0,0.014);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);
+scene.add(new THREE.AmbientLight(0xa8c4d8,.6));
+const sun=new THREE.DirectionalLight(0xfff2dd,.85);sun.position.set(20,40,10);scene.add(sun);
+
+// pack ice
+const iceGeo=new THREE.PlaneGeometry(400,400,60,60);
+{const pos=iceGeo.attributes.position;
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);
+  pos.setZ(i,Math.sin(x*.14)*Math.cos(y*.11)*1.2+Math.random()*.3);}
+ iceGeo.computeVertexNormals();}
+const ice=new THREE.Mesh(iceGeo,new THREE.MeshLambertMaterial({color:0xc4d6e2}));
+ice.rotation.x=-Math.PI/2;scene.add(ice);
+// pressure ridges + leads
+for(let i=0;i<46;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(2+Math.random()*5,1+Math.random()*2,1+Math.random()*2),
+  new THREE.MeshLambertMaterial({color:0xc8dcea}));
+  r.position.set((Math.random()-.5)*260,.5,(Math.random()-.5)*260);r.rotation.y=Math.random()*3;scene.add(r);}
+for(let i=0;i<20;i++){const w=new THREE.Mesh(new THREE.PlaneGeometry(6+Math.random()*14,1.5+Math.random()*3),
+  new THREE.MeshLambertMaterial({color:0x16324a}));
+  w.rotation.x=-Math.PI/2;w.rotation.z=Math.random()*3;w.position.set((Math.random()-.5)*250,.08,(Math.random()-.5)*250);scene.add(w);}
+// bergs
+for(let i=0;i<14;i++){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(3+Math.random()*5),new THREE.MeshLambertMaterial({color:0xe8f2f8}));
+  b.scale.y=.7;b.position.set((Math.random()-.5)*280,1,(Math.random()-.5)*280);scene.add(b);}
+// the trapped Endurance at start
+const ship=new THREE.Group();
+const hullm=new THREE.Mesh(new THREE.BoxGeometry(3,2,12),new THREE.MeshLambertMaterial({color:0x3a2c1e}));hullm.position.y=1;ship.add(hullm);
+[-3,0,3].forEach(z=>{const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,9),new THREE.MeshLambertMaterial({color:0x5a4a30}));mast.position.set(0,6,z);ship.add(mast);});
+ship.position.set(0,.5,110);ship.rotation.z=.12;scene.add(ship);
+// the station at the far end
+const station=new THREE.Group();
+const hut=new THREE.Mesh(new THREE.BoxGeometry(8,4,6),new THREE.MeshLambertMaterial({color:0x8a4a3a}));hut.position.y=2;station.add(hut);
+const roof=new THREE.Mesh(new THREE.ConeGeometry(6,2.5,4),new THREE.MeshLambertMaterial({color:0x4a2c22}));roof.rotation.y=Math.PI/4;roof.position.y=5.2;station.add(roof);
+const chimney=new THREE.Mesh(new THREE.BoxGeometry(.8,3,.8),hut.material);chimney.position.set(2,6,0);station.add(chimney);
+const smokeLight=new THREE.PointLight(0xffc37d,1.4,20);smokeLight.position.y=7;station.add(smokeLight);
+station.position.set(0,0,-140);scene.add(station);
+
+// sled party: Shackleton + 5 men + sled + dogs
+const party=new THREE.Group();
+const men=[];
+for(let i=0;i<6;i++){const m=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,1.1,8),new THREE.MeshLambertMaterial({color:[0x5a4a3a,0x3a4a5a,0x4a3a4a,0x3a5a4a,0x5a5a3a,0x4a4a4a][i]}));body.position.y=.9;m.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,7),new THREE.MeshLambertMaterial({color:0xd8b090}));head.position.y=1.7;m.add(head);
+  const hood=new THREE.Mesh(new THREE.SphereGeometry(.28,8,7),new THREE.MeshLambertMaterial({color:0x6a5a48}));hood.scale.set(1,1,.9);hood.position.set(0,1.75,-.06);m.add(hood);
+  m.position.set((i%3-1)*1.4,0,Math.floor(i/3)*1.6);party.add(m);men.push(m);}
+const sled=new THREE.Group();
+const deck=new THREE.Mesh(new THREE.BoxGeometry(1.4,.14,3),new THREE.MeshLambertMaterial({color:0x6a4a2c}));deck.position.y=.4;sled.add(deck);
+[-1,1].forEach(s=>{const runner=new THREE.Mesh(new THREE.BoxGeometry(.12,.3,3.4),new THREE.MeshLambertMaterial({color:0x8a6a40}));runner.position.set(.6*s,.15,0);sled.add(runner);});
+const load=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,2),new THREE.MeshLambertMaterial({color:0x9a8a6a}));load.position.y=.8;sled.add(load);
+sled.position.set(0,0,3.4);party.add(sled);
+for(let i=0;i<4;i++){const dog=new THREE.Group();
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshLambertMaterial({color:[0x6a5a48,0x8a7a68,0x4a4038,0x9a8a78][i]}));b.scale.set(.8,.7,1.4);b.position.y=.45;dog.add(b);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.2,7,6),b.material);h.position.set(0,.6,.5);dog.add(h);
+  dog.position.set((i%2-.5)*1.2,0,5+i%2*1.2+Math.floor(i/2)*1.1);party.add(dog);}
+party.position.set(0,0,104);scene.add(party);
+
+// wind snow
+const snowG=new THREE.BufferGeometry();const snowPts=[];
+for(let i=0;i<900;i++)snowPts.push((Math.random()-.5)*120,Math.random()*40,(Math.random()-.5)*120);
+snowG.setAttribute('position',new THREE.Float32BufferAttribute(snowPts,3));
+const snow=new THREE.Points(snowG,new THREE.PointsMaterial({color:0xffffff,size:.28,transparent:true,opacity:.8}));
+scene.add(snow);
+
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='r')rest();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+let started=false,over=false,W=100,F=100,M=100,partyN=6,day=1,dayT=0,heading=Math.PI,walkT=0,resting=0;
+const EVENTS=[[0,"The Endurance is gone. The ice groans underfoot. South, then."],
+ [30,"A lead of black water bars the way. Hours lost ferrying the sled."],
+ [60,"Crevasse. Worsley goes in to the waist. They laugh because the alternative is worse."],
+ [90,"Seal. Crean does the honors. The pots are full tonight."],
+ [120,"The wind turns. Forty knots of needles. The tents hum like wires."],
+ [150,"Blizzard. White upon white. Shackleton navigates by memory and stubbornness."],
+ [180,"The ice thins. It moves under the tents at night like something breathing."],
+ [210,"A berg calving in the distance sounds exactly like artillery."],
+ [235,"Morale: McNish has stopped complaining, which worries everyone more."],
+ [265,"Land? A dark line on the horizon. Nobody dares say it first."],
+ [290,"The station dogs hear them before the station does. Smoke. A roof. Soup."]];
+let evIdx=0;
+function log(msg){const l=document.getElementById('log');l.textContent=msg;l.classList.add('on');clearTimeout(l._t);l._t=setTimeout(()=>l.classList.remove('on'),5200);}
+function rest(){if(!started||over||resting>0)return;resting=8;day++;
+  W=Math.min(100,W+30);F=Math.max(0,F-18);M=Math.min(100,M+8);
+  log('Camp pitched. Hoosh in the pot. A day gone. Warmth returns.');}
+function setMeter(id,vid,v,max){document.getElementById(id).style.width=Math.max(0,v/max*100)+'%';document.getElementById(vid).textContent=Math.max(0,Math.round(v));}
+document.getElementById('start').addEventListener('click',()=>{started=true;document.getElementById('title').classList.add('hidden');document.getElementById('hud').classList.add('on');log(EVENTS[0][1]);evIdx=1;});
+function endGame(win,title,text){over=true;document.getElementById('endh').textContent=title;document.getElementById('endp').innerHTML=text;document.getElementById('end').classList.add('on');}
+let last=performance.now();
+function step(){requestAnimationFrame(step);
+  const now=performance.now(),dt=Math.min((now-last)/1000,.05),t=now/1000;last=now;
+  if(started&&!over){
+    const P=party.position;
+    dayT+=dt;if(dayT>4){dayT=0;day++;document.querySelector('#day .n').textContent=day;}
+    resting=Math.max(0,resting-dt);
+    let moving=false;
+    if(resting<=0){let f=(keys['w']?1:0)-(keys['s']?1:0),s=(keys['d']?1:0)-(keys['a']?1:0);
+      if(f||s){moving=true;const l=Math.hypot(f,s);f/=l;s/=l;walkT+=dt*7;
+        const sp=6*(.5+.5*(F/100));
+        P.x+=s*sp*dt;P.z-=f*sp*dt;
+        P.x=Math.max(-130,Math.min(130,P.x));P.z=Math.max(-142,Math.min(112,P.z));
+        heading=Math.atan2(s,-f);party.rotation.y+=(heading-party.rotation.y)*.15;
+        men.forEach((m,i)=>m.position.y=Math.abs(Math.sin(walkT+i))*.1);}}
+    // drains
+    const wind=.6+Math.sin(t*.05)*.4;
+    W-=dt*(moving?.55:.4)*wind;F-=dt*.22;M-=dt*.08;
+    if(W<=0||F<=0){M-=dt*2.5;partyN-=dt*.25;if(partyN<0)partyN=0;}
+    men.forEach((m,i)=>m.visible=i<Math.ceil(partyN));
+    // progress events by distance marched (104 -> -140 = 244 units)
+    const prog=104-P.z;
+    if(evIdx<EVENTS.length&&prog>EVENTS[evIdx][0]){log(EVENTS[evIdx][1]);evIdx++;
+      if(evIdx===4)F=Math.min(100,F+25);if(evIdx===6)W=Math.max(5,W-20);}
+    setMeter('mw','vw',W,100);setMeter('mf','vf',F,100);setMeter('mm','vm',M,100);setMeter('mp','vp',partyN,6);
+    if(Math.ceil(partyN)<=0)endGame(false,'the ice keeps them','THE PARTY IS LOST ON DAY '+day+'.<br>THE WEDDELL SEA SAYS NOTHING.');
+    else if(M<=0)endGame(false,'the party turns back','MORALE BROKE ON DAY '+day+'.<br>THE MARCH BECAME A SURVIVAL OF A DIFFERENT KIND.');
+    else if(P.z<=-134)endGame(true,partyN>=5.5?'every man home':'stromness','DAY '+day+' — THE WHALING STATION AT STROMNESS.<br>'+Math.ceil(partyN)+' OF 6 MEN WALK IN.<br>'+(partyN>=5.5?'SHACKLETON KEPT HIS PROMISE.':'SOME NAMES STAY ON THE ICE.'));
+    // snow + station smoke flicker
+    const sp=snow.geometry.attributes.position;
+    for(let i=0;i<sp.count;i++){let y=sp.getY(i)-dt*(4+wind*4);if(y<0)y=40;sp.setY(i,y);sp.setX(i,sp.getX(i)+dt*wind*3);
+      if(sp.getX(i)>60)sp.setX(i,-60);}
+    sp.needsUpdate=true;
+    smokeLight.intensity=1.2+Math.sin(t*3)*.3;
+    scene.fog.density=.010+wind*.008;
+    camera.position.lerp(new THREE.Vector3(P.x-Math.sin(heading)*11,8,P.z-Math.cos(heading)*11),.06);
+    camera.lookAt(P.x,1,P.z);
+  }
+  renderer.render(scene,camera);
+}
+if(QA){started=true;document.getElementById('title').style.display='none';document.getElementById('hud').style.opacity=1;
+  party.position.z=60;camera.position.set(-4,8,72);camera.lookAt(0,1,60);}
+step();
+</script>
+</body>
+</html>
